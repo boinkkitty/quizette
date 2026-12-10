@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type ErrorComponentProps, Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import {
+  type ErrorComponentProps,
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState,
+} from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { isApiError } from '../api/client'
@@ -26,6 +32,7 @@ export function RouteError({ error }: ErrorComponentProps) {
 function SessionExpired() {
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
   // Capture the destination once: this component stays mounted while the
   // navigation runs, and re-reading the location would nest /login redirects.
   const href = useRouterState({ select: (s) => s.location.href })
@@ -34,7 +41,9 @@ function SessionExpired() {
     // Clear the user before navigating, or the login page would see the stale
     // user and bounce straight back here.
     qc.setQueryData(keys.me, null)
+    // The session guard may already be on its way to login with the same destination.
+    if (router.latestLocation.pathname === '/login') return
     void navigate({ to: '/login', search: { redirect }, replace: true })
-  }, [qc, navigate, redirect])
+  }, [qc, navigate, redirect, router])
   return null
 }

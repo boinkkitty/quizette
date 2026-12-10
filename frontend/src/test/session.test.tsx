@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { User } from '../api/schemas'
 import { startQuiz } from '../lib/quizSlot'
 import { renderApp } from './app'
-import { attempt, server, topic, topicQuiz, unauthorized, user } from './server'
+import { attempt, historyItem, server, topic, topicQuiz, unauthorized, user } from './server'
 
 const grace: User = { id: 'u2', email: 'grace@example.com', name: 'Grace', avatarUrl: '' }
 
@@ -71,6 +71,7 @@ describe('session guard', () => {
       http.get('/api/auth/me', () => HttpResponse.json(me)),
       http.get('/api/attempts', () => HttpResponse.json([])),
     )
+    startQuiz(topicQuiz(), user.id)
     const { router, queryClient } = renderApp('/history')
     await screen.findByRole('heading', { level: 1, name: 'History' })
     expect(screen.getByText('Ada')).toBeInTheDocument()
@@ -84,7 +85,57 @@ describe('session guard', () => {
     expect(await screen.findByText('Grace')).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(queryClient.getQueryData(['attempts'])).toBeUndefined()
+    expect(window.sessionStorage.length).toBe(0) // Ada's unfinished quiz is gone too
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+  })
+
+  // Regression: the guard went to login but kept the cache, so whoever signed in next was
+  // shown the previous user's data.
+  it('does not show the next user the previous user’s data after an expiry', async () => {
+    let me: User | null = user
+    server.use(
+      http.get('/api/auth/me', () => (me === null ? unauthorized() : HttpResponse.json(me))),
+      http.post('/api/auth/login', () => {
+        me = grace
+        return HttpResponse.json(grace)
+      }),
+      http.get('/api/attempts', () =>
+        HttpResponse.json(
+          me?.id === user.id ? [historyItem({ id: 'a1', chapterTitle: 'Ada’s quiz' })] : [],
+        ),
+      ),
+    )
+    const u = userEvent.setup()
+    const { router } = renderApp('/history')
+    expect(await screen.findByText('Ada’s quiz')).toBeInTheDocument()
+
+    me = null
+    refocus()
+    await screen.findByRole('heading', { name: 'Log in to Quizette' })
+    await u.type(screen.getByLabelText('Email'), 'grace@example.com')
+    await u.type(screen.getByLabelText('Password'), 'correct horse')
+    await u.click(screen.getByRole('button', { name: 'Log in' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/history'))
+    expect(await screen.findByText('No quizzes yet')).toBeInTheDocument()
+    expect(screen.queryByText('Ada’s quiz')).not.toBeInTheDocument()
+  })
+
+  // Regression: only actions were watched, so a poll that got 401 left the page stuck.
+  it('goes to login, then back, when a query gets 401', async () => {
+    let signedIn = true
+    server.use(
+      http.get('/api/auth/me', () => (signedIn ? HttpResponse.json(user) : unauthorized())),
+      http.get('/api/attempts', () => (signedIn ? HttpResponse.json([]) : unauthorized())),
+    )
+    const { router, queryClient } = renderApp('/history')
+    await screen.findByRole('heading', { level: 1, name: 'History' })
+
+    signedIn = false
+    await act(() => queryClient.refetchQueries({ queryKey: ['attempts'] }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in to Quizette' })).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ redirect: '/history' })
   })
 
   it('goes to login, then back, when another tab signed out', async () => {
