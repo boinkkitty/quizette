@@ -174,6 +174,24 @@ describe('results page', () => {
     expect(shownAnswers()).toEqual(['Question 2', 'Question 4'])
   })
 
+  it('keeps the answer filters in the URL', async () => {
+    serveAttempt(topicQuiz)
+    const u = userEvent.setup()
+    const { router } = renderApp('/history/a1')
+    await u.click(await screen.findByRole('checkbox', { name: 'Only show mistakes' }))
+    await u.click(within(chapterChips()).getByRole('button', { name: /Genes/ }))
+    expect(router.state.location.search).toEqual({ mistakes: true, chapterId: 'c2' })
+    await u.click(within(chapterChips()).getByRole('button', { name: 'All chapters' }))
+    expect(router.state.location.search).toEqual({ mistakes: true })
+  })
+  it('starts from the answer filters in the URL', async () => {
+    serveAttempt(topicQuiz)
+    renderApp('/history/a1?chapterId=c2&mistakes=true')
+    await screen.findByRole('heading', { name: 'Biology' })
+    expect(screen.getByRole('checkbox', { name: 'Only show mistakes' })).toBeChecked()
+    expect(shownAnswers()).toEqual(['Question 2'])
+  })
+
   it('says when there are no mistakes to show', async () => {
     serveAttempt({
       ...chapterQuiz,

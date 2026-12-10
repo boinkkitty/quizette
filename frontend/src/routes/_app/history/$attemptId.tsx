@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { HistoryIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
+import { type ComponentProps } from 'react'
+import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -23,7 +24,14 @@ import { PageHeader } from '../../../components/PageHeader'
 import { QuestionReview } from '../../../components/QuestionReview'
 import { formatDate, formatPct, formatPoints, plural } from '../../../lib/format'
 
+/** The answer filters live in the URL, so a reload or a shared link keeps them. */
+const searchSchema = z.object({
+  chapterId: z.string().optional().catch(undefined),
+  mistakes: z.boolean().optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/_app/history/$attemptId')({
+  validateSearch: searchSchema,
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(attemptQuery(params.attemptId)),
   component: ResultsPage,
@@ -110,8 +118,24 @@ function AnswersReview({
   answers: ReadonlyMap<string, Answer>
   chapters: readonly ChapterScore[]
 }) {
-  const [chapterId, setChapterId] = useState<string | null>(null)
-  const [mistakesOnly, setMistakesOnly] = useState(false)
+  const { chapterId, mistakes } = Route.useSearch()
+  const mistakesOnly = mistakes === true
+  const navigate = Route.useNavigate()
+  // replace, so flipping filters doesn't fill the Back button with entries.
+  const setChapterId = (id: string | null) => {
+    void navigate({
+      search: (s) => ({ ...s, chapterId: id ?? undefined }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+  const setMistakesOnly = (on: boolean) => {
+    void navigate({
+      search: (s) => ({ ...s, mistakes: on ? true : undefined }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
   const isTopicQuiz = attempt.scope === 'topic'
   const chosen = chapters.find((c) => c.id === chapterId)
   const shown = attempt.questions

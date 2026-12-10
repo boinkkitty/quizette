@@ -72,6 +72,31 @@ describe('history page', () => {
     await u.click(chip('All'))
     expect(await titles()).toEqual(['All of Biology', 'Cells'])
   })
+  it('keeps the filter in the URL, so it survives a reload or Back', async () => {
+    serveHistory([topicQuiz, chapterQuiz])
+    const u = userEvent.setup()
+    const { router } = renderApp('/history')
+    await rows()
+    await u.click(screen.getByRole('button', { name: 'Chapter quizzes' }))
+    expect(router.state.location.search).toEqual({ filter: 'chapter' })
+    await u.click(screen.getByRole('button', { name: 'All' }))
+    expect(router.state.location.search).toEqual({})
+  })
+  it('starts from the filter in the URL', async () => {
+    serveHistory([topicQuiz, chapterQuiz])
+    renderApp('/history?filter=topic')
+    expect((await rows()).map((r) => r.querySelector('p')?.textContent)).toEqual(['All of Biology'])
+    expect(screen.getByRole('button', { name: 'Topic quizzes' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+  it('ignores an unknown filter in the URL', async () => {
+    serveHistory([topicQuiz, chapterQuiz])
+    renderApp('/history?filter=nope')
+    expect(await rows()).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  })
   it('marks a quiz whose chapter or topic was deleted, keeping its score', async () => {
     serveHistory([
       { ...topicQuiz, scopeDeleted: true },

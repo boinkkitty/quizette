@@ -354,6 +354,17 @@ describe('session', () => {
     expect(loggedOut).toBe(true)
   })
 
+  // Regression: the quiz slot outlived sign-out, so the next person on the tab got it.
+  it('discards the unfinished quiz on sign-out', async () => {
+    server.use(http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })))
+    startQuiz(topicQuiz())
+    const u = userEvent.setup()
+    renderApp('/')
+    await u.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await screen.findByRole('heading', { name: 'Log in to Quizette' })
+    expect(window.sessionStorage.length).toBe(0)
+  })
+
   it('sends the user to login, then back, when the session has expired', async () => {
     let expired = false
     server.use(
