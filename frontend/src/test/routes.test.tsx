@@ -318,7 +318,7 @@ describe('quiz runner', () => {
         ),
       ),
     )
-    startQuiz(topicQuiz())
+    startQuiz(topicQuiz(), user.id)
     const u = userEvent.setup()
     renderApp('/quizzes/run')
     for (let i = 0; i < 2; i++) await u.click(await screen.findByRole('button', { name: 'Next' }))
@@ -357,7 +357,7 @@ describe('session', () => {
   // Regression: the quiz slot outlived sign-out, so the next person on the tab got it.
   it('discards the unfinished quiz on sign-out', async () => {
     server.use(http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })))
-    startQuiz(topicQuiz())
+    startQuiz(topicQuiz(), user.id)
     const u = userEvent.setup()
     renderApp('/')
     await u.click(await screen.findByRole('button', { name: 'Sign out' }))
