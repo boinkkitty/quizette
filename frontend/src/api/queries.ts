@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { useEffect } from 'react'
 import { z } from 'zod'
 
-import { clearQuizFrom } from '../lib/quizSlot'
+import { clearQuiz, clearQuizFrom } from '../lib/quizSlot'
 import { ApiError, request, requestVoid } from './client'
 import {
   type Attempt,
@@ -196,8 +196,10 @@ export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => requestVoid('/auth/logout', { method: 'POST' }),
-    // Forget cached data even if the server is unreachable.
+    // Forget cached data and the unfinished quiz even if the server is unreachable, so the next
+    // person to sign in on this tab doesn't inherit either (ADR 0011).
     onSettled: () => {
+      clearQuiz()
       qc.clear()
       qc.setQueryData(keys.me, null)
     },

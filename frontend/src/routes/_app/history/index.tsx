@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { FileTextIcon, LayersIcon } from 'lucide-react'
-import { useState } from 'react'
+import { z } from 'zod'
 
 import { cn } from '@/lib/utils'
 
@@ -13,11 +13,6 @@ import { PageHeader } from '../../../components/PageHeader'
 import { ScorePill } from '../../../components/ScorePill'
 import { formatDate, plural } from '../../../lib/format'
 
-export const Route = createFileRoute('/_app/history/')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(allAttemptsQuery),
-  component: HistoryPage,
-})
-
 const filters = [
   ['all', 'All'],
   ['topic', 'Topic quizzes'],
@@ -26,9 +21,28 @@ const filters = [
 
 type Filter = (typeof filters)[number][0]
 
+/** The filter lives in the URL, so Back from a result and a reload keep it. */
+const searchSchema = z.object({
+  filter: z.enum(['topic', 'chapter']).optional().catch(undefined),
+})
+
+export const Route = createFileRoute('/_app/history/')({
+  validateSearch: searchSchema,
+  loader: ({ context }) => context.queryClient.ensureQueryData(allAttemptsQuery),
+  component: HistoryPage,
+})
+
 function HistoryPage() {
   const { data: attempts } = useSuspenseQuery(allAttemptsQuery)
-  const [filter, setFilter] = useState<Filter>('all')
+  const filter: Filter = Route.useSearch().filter ?? 'all'
+  const navigate = Route.useNavigate()
+  const setFilter = (next: Filter) => {
+    void navigate({
+      search: { filter: next === 'all' ? undefined : next },
+      replace: true,
+      resetScroll: false,
+    })
+  }
   const shown = attempts.filter((a) => filter === 'all' || a.scope === filter)
   return (
     <>
