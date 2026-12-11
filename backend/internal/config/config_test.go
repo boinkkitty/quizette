@@ -19,6 +19,13 @@ func TestLoad(t *testing.T) {
 		t.Errorf("defaults: %+v", c)
 	}
 
+	if c.ContactEmail != "" {
+		t.Errorf("ContactEmail defaults to %q, want empty", c.ContactEmail)
+	}
+	if c, err := config.Load(env(map[string]string{"PORT": "1", "DATABASE_URL": "x", "PUBLIC_URL": "https://a", "LLM_PROVIDER": "stub", "CONTACT_EMAIL": " privacy@example.com "})); err != nil || c.ContactEmail != "privacy@example.com" {
+		t.Errorf("CONTACT_EMAIL: got %q, %v", c.ContactEmail, err)
+	}
+
 	if want := []string{"gemini-3.5-flash", "gemini-3.1-flash-lite"}; !slices.Equal(c.GeminiFallbackModels, want) {
 		t.Errorf("fallback models = %v, want %v", c.GeminiFallbackModels, want)
 	}

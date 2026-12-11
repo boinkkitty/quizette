@@ -20,6 +20,7 @@ import {
   type Job,
   jobSchema,
   providersSchema,
+  siteSchema,
   questionSetSchema,
   topicDetailSchema,
   topicSchema,
@@ -31,6 +32,7 @@ import {
 export const keys = {
   me: ['me'] as const,
   providers: ['providers'] as const,
+  site: ['site'] as const,
   topics: ['topics'] as const,
   topic: (id: string) => ['topics', id] as const,
   /** Prefix of every chapter-list query, for invalidation. */
@@ -62,6 +64,13 @@ export const meQuery = queryOptions({
 export const providersQuery = queryOptions({
   queryKey: keys.providers,
   queryFn: ({ signal }) => request(providersSchema, '/auth/providers', { signal }),
+  staleTime: Infinity,
+})
+
+/** The deployment's public details, such as the privacy contact. Fixed for the server's lifetime. */
+export const siteQuery = queryOptions({
+  queryKey: keys.site,
+  queryFn: ({ signal }) => request(siteSchema, '/site', { signal }),
   staleTime: Infinity,
 })
 

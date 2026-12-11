@@ -239,6 +239,7 @@ export function activityUpload(overrides: Partial<ActivityUpload> = {}): Activit
 export const handlers = [
   http.get('/api/auth/me', () => HttpResponse.json(user)),
   http.get('/api/auth/providers', () => HttpResponse.json({ providers: ['google', 'github'] })),
+  http.get('/api/site', () => HttpResponse.json({ contactEmail: 'privacy@example.com' })),
   http.get('/api/topics', () => HttpResponse.json(topics)),
   http.get('/api/chapters', () => HttpResponse.json([chapterSummary()])),
   http.get('/api/dashboard', () => HttpResponse.json(dashboard())),

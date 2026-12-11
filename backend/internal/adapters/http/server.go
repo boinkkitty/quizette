@@ -25,6 +25,8 @@ type Config struct {
 	// PublicURL is the browser-facing origin (this server in production, the
 	// Vite dev server locally), used for OAuth redirects back into the SPA.
 	PublicURL string
+	// ContactEmail is the privacy contact served by /api/site. Empty if unset.
+	ContactEmail string
 	// SecureCookies sets the Secure flag (true everywhere except local http).
 	SecureCookies bool
 	// Ready reports dependency health for /readyz.
@@ -55,6 +57,7 @@ func NewRouter(cfg Config) (http.Handler, error) {
 	r.Route("/api", func(r chi.Router) {
 		// Every API route is cookie-authenticated, so all of them need the CSRF guard.
 		r.Use(s.authenticate, s.csrfGuard)
+		r.Get("/site", s.site)
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/signup", s.signUp)
 			r.Post("/login", s.logIn)
@@ -117,4 +120,9 @@ func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// site serves public, deployment-specific details the SPA needs before sign-in.
+func (s *Server) site(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"contactEmail": s.cfg.ContactEmail})
 }

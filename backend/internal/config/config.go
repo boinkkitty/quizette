@@ -45,6 +45,11 @@ type Config struct {
 
 	GoogleClientID, GoogleClientSecret string
 	GitHubClientID, GitHubClientSecret string
+
+	// ContactEmail is where the privacy page sends questions and account-deletion
+	// requests. It is set only in the deployment's environment, so the address stays
+	// out of the repository. Empty is allowed.
+	ContactEmail string
 }
 
 // Production reports whether this is a production deployment.
@@ -106,6 +111,7 @@ func Load(getenv func(string) string) (Config, error) {
 		GoogleClientSecret:  str("GOOGLE_CLIENT_SECRET", ""),
 		GitHubClientID:      str("GITHUB_CLIENT_ID", ""),
 		GitHubClientSecret:  str("GITHUB_CLIENT_SECRET", ""),
+		ContactEmail:        str("CONTACT_EMAIL", ""),
 	}
 	// Both defaults passed the pipeline test in docs/research/llm-models.md.
 	// "none" turns fallback off.
