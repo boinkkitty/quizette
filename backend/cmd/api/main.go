@@ -89,7 +89,7 @@ func run() error {
 	}
 	handler, err := qhttp.NewRouter(qhttp.Config{
 		Identity: identity, Library: &app.LibraryService{Deps: deps}, Generation: genSvc, Practice: &app.PracticeService{Deps: deps}, Dashboard: &app.DashboardService{Deps: deps},
-		Logger: logger, PublicURL: cfg.PublicURL, SecureCookies: cfg.Production(),
+		Logger: logger, PublicURL: cfg.PublicURL, ContactEmail: cfg.ContactEmail, SecureCookies: cfg.Production(),
 		Ready: pool.Ping, Web: frontend,
 	})
 	if err != nil {

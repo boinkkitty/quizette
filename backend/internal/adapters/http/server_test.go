@@ -457,3 +457,24 @@ func TestSessionLookupOutageKeepsCookie(t *testing.T) {
 		t.Fatalf("me after outage: %d, want 200 (still logged in)", code)
 	}
 }
+
+// The privacy contact comes from the deployment's environment, so it is served to the
+// SPA instead of being built into it, and it must be readable before sign-in.
+func TestSite(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{"privacy@example.com", ""} {
+		h, err := qhttp.NewRouter(qhttp.Config{Logger: slog.New(slog.DiscardHandler), PublicURL: "http://app.test", ContactEmail: want})
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(h)
+		t.Cleanup(srv.Close)
+		var got struct {
+			ContactEmail string `json:"contactEmail"`
+		}
+		c := &client{t: t, base: srv.URL, http: srv.Client()}
+		if code := c.do(http.MethodGet, "/api/site", nil, &got); code != http.StatusOK || got.ContactEmail != want {
+			t.Errorf("GET /api/site = %d %+v, want 200 with contactEmail %q", code, got, want)
+		}
+	}
+}

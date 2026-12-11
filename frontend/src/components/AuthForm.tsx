@@ -144,6 +144,11 @@ export function AuthForm({
           </>
         )}
       </p>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        <Link to="/privacy" className="hover:text-primary hover:underline">
+          Privacy policy
+        </Link>
+      </p>
     </div>
   )
 }

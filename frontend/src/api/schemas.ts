@@ -13,6 +13,9 @@ export type User = z.infer<typeof userSchema>
 export const providersSchema = z.object({ providers: z.array(z.enum(['google', 'github'])) })
 export type OAuthProvider = z.infer<typeof providersSchema>['providers'][number]
 
+/** Public details of this deployment. contactEmail is empty when CONTACT_EMAIL isn't set. */
+export const siteSchema = z.object({ contactEmail: z.string() })
+
 export const topicSchema = z.object({
   id: z.string(),
   name: z.string(),
