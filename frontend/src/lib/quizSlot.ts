@@ -8,6 +8,11 @@ import { type DrawnQuiz, drawnQuizSchema } from '../api/schemas'
  * so a reload keeps the quiz but closing the tab discards it, and nothing lingers on a
  * shared computer. Starting a quiz replaces the whole slot. Storage failures (private
  * mode, quota) are ignored: the quiz still works, it just isn't restored.
+ *
+ * The slot records who started the quiz. A session can expire mid-quiz and someone else
+ * sign in on the same tab; they must not see the previous user's questions, so loading
+ * the slot as anyone else discards it. Clearing it when the session expires instead
+ * would lose the answers of a user who simply signs back in.
  */
 export interface QuizProgress {
   index: number
@@ -21,6 +26,7 @@ export interface UnfinishedQuiz extends QuizProgress {
 const key = 'quizette:quiz'
 
 const storedSchema = z.object({
+  ownerId: z.string(),
   quiz: drawnQuizSchema,
   index: z.number().int().min(0),
   responses: z.record(z.string(), z.array(z.number().int().min(0))),
@@ -46,15 +52,22 @@ function write(stored: Stored): void {
   }
 }
 
-/** Puts a freshly drawn quiz in the slot, discarding whatever was there. */
-export function startQuiz(quiz: DrawnQuiz): void {
-  write({ quiz, index: 0, responses: {} })
+/** Puts a quiz ownerId just drew in the slot, discarding whatever was there. */
+export function startQuiz(quiz: DrawnQuiz, ownerId: string): void {
+  write({ ownerId, quiz, index: 0, responses: {} })
 }
 
-/** Returns the tab's unfinished quiz, or null if there is none. */
-export function loadQuiz(): UnfinishedQuiz | null {
+/**
+ * Returns the tab's unfinished quiz for userId, or null if there is none. A quiz another
+ * user started is discarded.
+ */
+export function loadQuiz(userId: string): UnfinishedQuiz | null {
   const stored = read()
   if (stored === null) return null
+  if (stored.ownerId !== userId) {
+    clearQuiz()
+    return null
+  }
   const { quiz } = stored
   const known = new Set(quiz.questions.map((q) => q.id))
   const responses = new Map(Object.entries(stored.responses).filter(([id]) => known.has(id)))

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
 import { meQuery } from '../api/queries'
+import { useSessionGuard } from '../api/session'
 import { AppSidebar } from '../components/AppSidebar'
 
 /** Pathless layout guarding every authenticated page and adding the sidebar. */
@@ -14,6 +15,8 @@ export const Route = createFileRoute('/_app')({
 })
 
 function AppLayout() {
+  const { user } = Route.useRouteContext()
+  useSessionGuard(user.id)
   return (
     <>
       <AppSidebar />

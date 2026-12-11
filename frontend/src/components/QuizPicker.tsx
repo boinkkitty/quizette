@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useRouteContext } from '@tanstack/react-router'
 import {
   BookOpenIcon,
   ChevronLeftIcon,
@@ -316,6 +316,7 @@ function StepIndicator({ step }: { step: number }) {
 function HowMany({ choice }: { choice: Choice }) {
   const navigate = useNavigate()
   const draw = useDrawQuiz()
+  const { user } = useRouteContext({ from: '/_app' })
   const max = Math.max(5, Math.floor(Math.min(choice.pool, MAX_COUNT) / 5) * 5)
   const [count, setCount] = useState(Math.min(10, max))
 
@@ -352,7 +353,7 @@ function HowMany({ choice }: { choice: Choice }) {
             { scope: choice.scope, count },
             {
               onSuccess: (quiz) => {
-                startQuiz(quiz)
+                startQuiz(quiz, user.id)
                 void navigate({ to: '/quizzes/run' })
               },
             },

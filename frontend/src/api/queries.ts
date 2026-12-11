@@ -186,7 +186,11 @@ export function useAuthMutation(mode: 'login' | 'signup') {
   return useMutation({
     mutationFn: (c: Credentials) =>
       request(userSchema, `/auth/${mode}`, { method: 'POST', json: c }),
+    // An expired session leaves the previous user's queries cached, and whoever signs in
+    // next may be someone else, so start from an empty cache. Signing in with a provider
+    // reloads the page, which empties it anyway.
     onSuccess: (user) => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.providers[0] })
       qc.setQueryData(keys.me, user)
     },
   })

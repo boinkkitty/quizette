@@ -15,15 +15,16 @@ import { clearQuiz, loadQuiz, saveQuizProgress } from '../../../lib/quizSlot'
 
 /** Takes the tab's unfinished quiz (ADR 0011). With none, there is nothing to take. */
 export const Route = createFileRoute('/_app/quizzes/run')({
-  beforeLoad: () => {
-    if (loadQuiz() === null) throw redirect({ to: '/quizzes', replace: true })
+  beforeLoad: ({ context }) => {
+    if (loadQuiz(context.user.id) === null) throw redirect({ to: '/quizzes', replace: true })
   },
   component: RunQuizPage,
 })
 
 function RunQuizPage() {
   // Read once: from here on the runner owns the answers and saves them back to the slot.
-  const [saved] = useState(loadQuiz)
+  const { user } = Route.useRouteContext()
+  const [saved] = useState(() => loadQuiz(user.id))
   if (saved === null) return null
   return <RunQuiz saved={saved} />
 }
